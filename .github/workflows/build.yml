@@ -11,18 +11,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Descomprime el zip que subiste al repo en la carpeta "proyecto"
+      - name: Descomprimir proyecto
+        run: unzip -q ./*.zip -d proyecto
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      # El zip no trae gradlew, así que instalamos Gradle 9.3.1 directamente
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
 
-      # El build.gradle.kts exige un debug.keystore en la raíz (está en .gitignore)
       - name: Generar debug.keystore
+        working-directory: proyecto
         run: |
           keytool -genkeypair -v -keystore debug.keystore \
             -storepass android -keypass android \
@@ -30,9 +33,10 @@ jobs:
             -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Compilar APK debug
+        working-directory: proyecto
         run: gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: notas-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: proyecto/app/build/outputs/apk/debug/*.apk
